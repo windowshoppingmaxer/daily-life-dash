@@ -702,6 +702,13 @@ function Geld({ data, up, back, doImport, onSignOut, userEmail }) {
 
   const [showMore, setShowMore] = useState(false);
   const [dt, setDt] = useState({ show: false, mode: "export", txt: "", msg: "", ok: false });
+  const [pw, setPw] = useState({ show: false, value: "", msg: "", ok: false, busy: false });
+  const changePassword = async () => {
+    if (pw.value.length < 10) { setPw({ ...pw, msg: "Mindestens 10 Zeichen.", ok: false }); return; }
+    setPw({ ...pw, busy: true, msg: "" });
+    const { error } = await supabase.auth.updateUser({ password: pw.value });
+    setPw(error ? { ...pw, busy: false, msg: error.message, ok: false } : { show: false, value: "", msg: "Passwort geändert ✓", ok: true, busy: false });
+  };
 
   return (
     <>
@@ -859,9 +866,25 @@ function Geld({ data, up, back, doImport, onSignOut, userEmail }) {
           </div>
 
           <Sec>Account</Sec>
-          <div style={{ ...card(), display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 13, color: C.sub }}>Eingeloggt als {userEmail}</span>
-            <button style={btn()} onClick={onSignOut}>Abmelden</button>
+          <div style={{ ...card(), display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: C.sub }}>Eingeloggt als {userEmail}</span>
+              <button style={btn()} onClick={onSignOut}>Abmelden</button>
+            </div>
+            <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10, display: "grid", gap: 8 }}>
+              {!pw.show ? (
+                <button style={{ ...btn(), fontSize: 12.5 }} onClick={() => setPw({ show: true, value: "", msg: "", ok: false, busy: false })}>Passwort ändern</button>
+              ) : (
+                <>
+                  <input style={input} type="password" placeholder="Neues Passwort (mind. 10 Zeichen)" value={pw.value} onChange={(e) => setPw({ ...pw, value: e.target.value })} />
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button style={{ ...btn(), flex: 1 }} onClick={() => setPw({ show: false, value: "", msg: "", ok: false, busy: false })}>Abbrechen</button>
+                    <button style={{ ...btn(true), flex: 1.4 }} disabled={pw.busy} onClick={changePassword}>{pw.busy ? "Einen Moment…" : "Speichern"}</button>
+                  </div>
+                </>
+              )}
+              {pw.msg && <p style={{ fontSize: 12, color: pw.ok ? C.green : C.red, margin: 0 }}>{pw.msg}</p>}
+            </div>
           </div>
         </>
       )}
